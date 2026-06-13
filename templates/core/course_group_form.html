@@ -1,0 +1,378 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - School ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                <i class="bi bi-book-half"></i> {{ title }}
+            </h1>
+            <p class="text-muted mt-2">Remplissez le formulaire ci-dessous pour {% if course %}modifier{% else %}ajouter{% endif %} un cours / groupe</p>
+        </div>
+        <a href="{% url 'core:courses_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+    </div>
+
+    <!-- Form Card -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger mb-4">
+                        {% for error in form.non_field_errors %}
+                            <div><i class="bi bi-exclamation-circle-fill"></i> {{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Form Sections -->
+                <div class="row g-4">
+                    <!-- General Information -->
+                    <div class="col-12">
+                        <h5 class="mb-3">
+                            <i class="bi bi-info-circle text-primary"></i> Informations générales
+                        </h5>
+                        <hr class="my-2">
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.name.id_for_label }}" class="form-label fw-500">
+                                {{ form.name.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.name.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.subject.id_for_label }}" class="form-label fw-500">
+                                {{ form.subject.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.subject }}
+                            {% if form.subject.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.subject.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.level.id_for_label }}" class="form-label fw-500">
+                                {{ form.level.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.level }}
+                            {% if form.level.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.level.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.monthly_price.id_for_label }}" class="form-label fw-500">
+                                {{ form.monthly_price.label }} <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                {{ form.monthly_price }}
+                                <span class="input-group-text">DH</span>
+                            </div>
+                            {% if form.monthly_price.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.monthly_price.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Assignments -->
+                    <div class="col-12 mt-4">
+                        <h5 class="mb-3">
+                            <i class="bi bi-person-badge text-info"></i> Affectations
+                        </h5>
+                        <hr class="my-2">
+                    </div>
+
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label for="{{ form.teacher.id_for_label }}" class="form-label fw-500">
+                                {{ form.teacher.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.teacher }}
+                            {% if form.teacher.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.teacher.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Weekly Schedule (Formset) -->
+                    <div class="col-12 mt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0">
+                                <i class="bi bi-calendar3 text-warning"></i> Horaires hebdomadaires
+                            </h5>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="add-schedule-btn">
+                                <i class="bi bi-plus-circle"></i> Ajouter un créneau
+                            </button>
+                        </div>
+                        <hr class="my-2">
+                        
+                        {{ formset.management_form }}
+                        
+                        <div id="schedules-container">
+                            {% for f in formset %}
+                                <div class="row g-3 align-items-end schedule-form-row mb-3 border-bottom pb-3" data-form-index="{{ forloop.counter0 }}">
+                                    {% for hidden in f.hidden_fields %}
+                                        {{ hidden }}
+                                    {% endfor %}
+                                    
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label fw-500">Jour <span class="text-danger">*</span></label>
+                                            {{ f.day }}
+                                            {% if f.day.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in f.day.errors %}{{ error }}{% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label fw-500">Heure de début <span class="text-danger">*</span></label>
+                                            {{ f.start_time }}
+                                            {% if f.start_time.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in f.start_time.errors %}{{ error }}{% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label fw-500">Heure de fin <span class="text-danger">*</span></label>
+                                            {{ f.end_time }}
+                                            {% if f.end_time.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in f.end_time.errors %}{{ error }}{% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="form-label fw-500">Salle <span class="text-danger">*</span></label>
+                                            {{ f.room }}
+                                            {% if f.room.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in f.room.errors %}{{ error }}{% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-1 text-end">
+                                        {% if formset.can_delete %}
+                                            <div class="form-check d-none">
+                                                {{ f.DELETE }}
+                                            </div>
+                                            <button type="button" class="btn btn-outline-danger remove-schedule-btn" title="Supprimer ce créneau">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="col-12 mt-4">
+                        <h5 class="mb-3">
+                            <i class="bi bi-toggle2-on text-success"></i> Statut
+                        </h5>
+                        <hr class="my-2">
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            {{ form.is_active }}
+                            <label class="form-check-label fw-500" for="{{ form.is_active.id_for_label }}">
+                                Actif (Ce cours est visible et planifiable)
+                            </label>
+                            {% if form.is_active.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.is_active.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="col-12 mt-4 border-top pt-4">
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-lg"></i> {{ button_text }}
+                            </button>
+                            <a href="{% url 'core:courses_list' %}" class="btn btn-secondary btn-lg">
+                                <i class="bi bi-x-lg"></i> Annuler
+                            </a>
+                            {% if course %}
+                                <a href="{% url 'core:course_group_delete_confirm' course.id %}" class="btn btn-danger btn-lg ms-auto">
+                                    <i class="bi bi-trash"></i> Supprimer
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Empty template for new schedule slots -->
+<div id="empty-form-template" class="d-none">
+    <div class="row g-3 align-items-end schedule-form-row mb-3 border-bottom pb-3" data-form-index="__prefix__">
+        <div class="col-md-3">
+            <div class="form-group">
+                <label class="form-label fw-500">Jour <span class="text-danger">*</span></label>
+                {{ formset.empty_form.day }}
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="form-group">
+                <label class="form-label fw-500">Heure de début <span class="text-danger">*</span></label>
+                {{ formset.empty_form.start_time }}
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="form-group">
+                <label class="form-label fw-500">Heure de fin <span class="text-danger">*</span></label>
+                {{ formset.empty_form.end_time }}
+            </div>
+        </div>
+        
+        <div class="col-md-2">
+            <div class="form-group">
+                <label class="form-label fw-500">Salle <span class="text-danger">*</span></label>
+                {{ formset.empty_form.room }}
+            </div>
+        </div>
+        
+        <div class="col-md-1 text-end">
+            <button type="button" class="btn btn-outline-danger remove-schedule-btn" title="Supprimer ce créneau">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const schedulesContainer = document.getElementById('schedules-container');
+    const addBtn = document.getElementById('add-schedule-btn');
+    const totalFormsInput = document.getElementById('id_schedules-TOTAL_FORMS');
+    const emptyFormTemplate = document.getElementById('empty-form-template').innerHTML;
+
+    // Add row function
+    addBtn.addEventListener('click', function() {
+        const currentCount = parseInt(totalFormsInput.value);
+        let newFormHtml = emptyFormTemplate.replace(/__prefix__/g, currentCount);
+        // Replace form prefix in field IDs and names
+        newFormHtml = newFormHtml.replace(/schedules-__prefix__/g, `schedules-${currentCount}`);
+        
+        // Create element
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = newFormHtml.trim();
+        const newRow = tempDiv.firstChild;
+        
+        schedulesContainer.appendChild(newRow);
+        
+        // Update form count
+        totalFormsInput.value = currentCount + 1;
+        
+        // Bind delete event
+        bindDeleteBtn(newRow.querySelector('.remove-schedule-btn'));
+    });
+
+    // Remove row function
+    function bindDeleteBtn(btn) {
+        btn.addEventListener('click', function() {
+            const row = btn.closest('.schedule-form-row');
+            const deleteCheckbox = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+            
+            if (deleteCheckbox) {
+                // If it is an existing row from DB, mark DELETE checkbox and hide row
+                deleteCheckbox.checked = true;
+                row.style.display = 'none';
+            } else {
+                // If it is a new unsaved row, remove it completely
+                row.remove();
+                
+                // Re-calculate form prefixes for non-database rows
+                const rows = schedulesContainer.querySelectorAll('.schedule-form-row');
+                totalFormsInput.value = rows.length;
+                
+                // Re-index all rows
+                rows.forEach((r, idx) => {
+                    r.setAttribute('data-form-index', idx);
+                    r.querySelectorAll('input, select').forEach(input => {
+                        input.id = input.id.replace(/schedules-\d+/g, `schedules-${idx}`);
+                        input.name = input.name.replace(/schedules-\d+/g, `schedules-${idx}`);
+                    });
+                });
+            }
+        });
+    }
+
+    // Bind existing delete buttons
+    document.querySelectorAll('.remove-schedule-btn').forEach(btn => {
+        bindDeleteBtn(btn);
+    });
+});
+</script>
+
+<style>
+    .fw-500 {
+        font-weight: 500;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+    }
+
+    .card {
+        border-radius: 0.5rem;
+    }
+
+    h5 {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+</style>
+{% endblock %}

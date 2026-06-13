@@ -1,0 +1,197 @@
+{% extends "core/base.html" %}
+
+{% block title %}Rappels de Paiement WhatsApp{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h2><i class="bi bi-whatsapp text-success"></i> Rappels de Paiement WhatsApp</h2>
+            <p class="text-muted">Envoyez des rappels de paiement aux parents d'élèves impayés</p>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Impayés</div>
+                <div class="kpi-value text-danger">{{ total_unpaid }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="kpi-label">Mois Courant</div>
+                <div class="kpi-value text-primary">{{ current_month|date:"F Y" }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="kpi-label">Action Rapide</div>
+                <button class="btn btn-success mt-2" id="open-all-btn" type="button">
+                    <i class="bi bi-whatsapp"></i> Ouvrir Tous
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unpaid Students List -->
+    <div class="card">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Liste des Impayés</h5>
+        </div>
+        <div class="card-body">
+            {% if unpaid_contacts %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Élève</th>
+                            <th>Parent</th>
+                            <th>Téléphone</th>
+                            <th>Montant Dû</th>
+                            <th>Message</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for contact in unpaid_contacts %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                <a href="{% url 'core:student_page' contact.student.id %}">
+                                    {{ contact.student_name }}
+                                </a>
+                            </td>
+                            <td>{{ contact.name }}</td>
+                            <td>
+                                <span class="badge bg-secondary">
+                                    <i class="bi bi-phone"></i> {{ contact.phone }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong class="text-danger">{{ contact.due_amount }} DH</strong>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-secondary" 
+                                        type="button"
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#messageModal{{ forloop.counter }}">
+                                    <i class="bi bi-eye"></i> Voir
+                                </button>
+                            </td>
+                            <td>
+                                <a href="{{ contact.whatsapp_link }}" 
+                                   target="_blank" 
+                                   class="btn btn-success btn-sm whatsapp-link"
+                                   data-student="{{ contact.student_name }}">
+                                    <i class="bi bi-whatsapp"></i> Envoyer
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-success">
+                <i class="bi bi-check-circle"></i> Aucun paiement en retard pour le mois en cours!
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Message Modals - Outside the table -->
+{% for contact in unpaid_contacts %}
+<div class="modal fade" id="messageModal{{ forloop.counter }}" tabindex="-1" 
+     aria-labelledby="modalLabel{{ forloop.counter }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalLabel{{ forloop.counter }}">
+                    Message pour {{ contact.name }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <strong>Élève:</strong> {{ contact.student_name }}<br>
+                    <strong>Parent:</strong> {{ contact.name }}<br>
+                    <strong>Téléphone:</strong> {{ contact.phone }}<br>
+                    <strong>Montant Dû:</strong> <span class="text-danger">{{ contact.due_amount }} DH</span>
+                </div>
+                <hr>
+                <div class="mb-3">
+                    <strong>Message WhatsApp:</strong>
+                </div>
+                <div class="bg-light p-3 rounded border" style="white-space: pre-wrap; font-family: system-ui;">{{ contact.message }}</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Fermer
+                </button>
+                <a href="{{ contact.whatsapp_link }}" 
+                   target="_blank" 
+                   class="btn btn-success"
+                   data-bs-dismiss="modal">
+                    <i class="bi bi-whatsapp"></i> Envoyer via WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Open all WhatsApp links with delay
+    $('#open-all-btn').on('click', function() {
+        const total = {{ total_unpaid }};
+        
+        if (total === 0) {
+            alert('Aucun paiement en retard!');
+            return;
+        }
+        
+        if (!confirm(`Voulez-vous ouvrir ${total} conversations WhatsApp?\n\nCela ouvrira ${total} onglets avec un délai de 500ms entre chaque.`)) {
+            return;
+        }
+        
+        const $btn = $(this);
+        const originalHtml = $btn.html();
+        const links = document.querySelectorAll('.whatsapp-link');
+        let count = 0;
+        
+        $btn.prop('disabled', true);
+        
+        links.forEach((link, index) => {
+            setTimeout(() => {
+                window.open(link.href, '_blank');
+                count++;
+                $btn.html(`<i class="bi bi-hourglass-split"></i> ${count}/${total}...`);
+                
+                if (count === total) {
+                    setTimeout(() => {
+                        $btn.html('<i class="bi bi-check-circle"></i> Terminé!');
+                        setTimeout(() => {
+                            $btn.html(originalHtml).prop('disabled', false);
+                        }, 2000);
+                    }, 500);
+                }
+            }, index * 500);
+        });
+    });
+    
+    // Mark as sent when clicked
+    $('.whatsapp-link').on('click', function() {
+        const studentName = $(this).data('student');
+        $(this).removeClass('btn-success').addClass('btn-outline-success');
+        $(this).html('<i class="bi bi-check"></i> Envoyé');
+    });
+});
+</script>
+{% endblock %}

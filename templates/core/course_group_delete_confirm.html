@@ -1,0 +1,140 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Confirmer la suppression - {{ course.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-danger">
+                <i class="bi bi-exclamation-triangle-fill"></i> Confirmer la suppression
+            </h1>
+            <p class="text-muted mt-2">Êtes-vous sûr de vouloir supprimer ce cours / groupe ? Cette action est irréversible.</p>
+        </div>
+        <a href="{% url 'core:course_group_edit' course.id %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Annuler
+        </a>
+    </div>
+
+    <!-- Confirmation Card -->
+    <div class="card border-danger shadow-sm">
+        <div class="card-body p-4">
+            <!-- Course Summary -->
+            <div class="bg-light p-3 rounded mb-4">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="mb-2">{{ course.name }}</h5>
+                        <div class="d-flex flex-wrap gap-3 mt-2">
+                            <div>
+                                <small class="text-muted d-block">Matière</small>
+                                <strong>{{ course.subject }}</strong>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block">Professeur</small>
+                                <strong>{{ course.teacher.name }}</strong>
+                            </div>
+                            {% for sched in course.schedules.all %}
+                            <div class="border rounded px-2 py-1">
+                                <small class="text-muted d-block">Séance {{ forloop.counter }}</small>
+                                <strong>{{ sched.get_day_display }} {{ sched.start_time|time:"H:i" }}-{{ sched.end_time|time:"H:i" }}</strong>
+                                {% if sched.room %}<span class="text-muted"> — {{ sched.room.name }}</span>{% endif %}
+                            </div>
+                            {% empty %}
+                            <div>
+                                <small class="text-muted">Aucun horaire défini</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Impact Analysis -->
+            <div class="alert alert-warning mb-4">
+                <h6 class="alert-heading mb-3">
+                    <i class="bi bi-exclamation-circle"></i> Données liées qui seront définitivement supprimées :
+                </h6>
+                <ul class="mb-0">
+                    <li>
+                        <strong>{{ enrollment_count }} inscription(s) d'élèves</strong> à ce cours.
+                    </li>
+                    <li>
+                        <strong>{{ session_count }} session(s) de cours</strong> (passées, présentes, et futures planifiées).
+                    </li>
+                    <li>
+                        <strong>{{ attendance_count }} enregistrement(s) de présence</strong> d'élèves.
+                    </li>
+                    <li>Toutes les exceptions de session associées à ce cours.</li>
+                </ul>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="border-top pt-4">
+                <p class="text-danger mb-4">
+                    <i class="bi bi-shield-exclamation"></i>
+                    <strong>Attention :</strong> Cette action supprimera définitivement le groupe et toutes les données associées de la base de données.
+                </p>
+
+                <!-- Action Buttons -->
+                <div class="d-flex gap-2">
+                    <form method="post" action="{% url 'core:course_group_delete' course.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-lg">
+                            <i class="bi bi-trash-fill"></i> Oui, supprimer définitivement
+                        </button>
+                    </form>
+                    <a href="{% url 'core:course_group_edit' course.id %}" class="btn btn-secondary btn-lg">
+                        <i class="bi bi-x-lg"></i> Non, retour
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alternative Actions -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card border-0 bg-light shadow-none">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="bi bi-info-circle text-primary"></i> Alternative recommandée
+                    </h6>
+                    <p class="card-text small text-muted mb-3">
+                        Au lieu de le supprimer complètement, vous pouvez marquer ce groupe comme inactif. Les données historiques de présence et de paiement seront conservées, mais il ne sera plus visible ni planifié.
+                    </p>
+                    <a href="{% url 'core:course_group_edit' course.id %}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i> Désactiver le groupe
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 bg-light shadow-none">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="bi bi-question-circle text-secondary"></i> Besoin d'aide ?
+                    </h6>
+                    <p class="card-text small text-muted mb-3">
+                        Si vous avez des questions sur la gestion des cours ou les conséquences de la suppression, veuillez consulter le guide d'utilisation ou contacter l'administrateur.
+                    </p>
+                    <a href="{% url 'core:cockpit' %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-house"></i> Tableau de bord
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .alert {
+        border-left: 4px solid #ffc107;
+    }
+
+    .card {
+        border-radius: 0.5rem;
+    }
+</style>
+{% endblock %}
